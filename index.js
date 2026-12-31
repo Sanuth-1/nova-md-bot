@@ -71,6 +71,28 @@ function printBanner() {
   );
 }
 
+const msgStore = new Map();
+function rememberMessage(keyId, message) {
+  if (!keyId || !message) return;
+  msgStore.set(keyId, message);
+  if (msgStore.size > 500) {
+    const oldestKey = msgStore.keys().next().value;
+    msgStore.delete(oldestKey);
+  }
+}
+
+const processedIds = new Set();
+function markProcessed(id) {
+  if (!id) return true;
+  if (processedIds.has(id)) return false;
+  processedIds.add(id);
+  if (processedIds.size > 1000) {
+    const first = processedIds.values().next().value;
+    processedIds.delete(first);
+  }
+  return true;
+}
+
 let pairingRequested = false;
 
 async function startBot() {
@@ -100,7 +122,7 @@ async function startBot() {
   if (!state.creds.registered && authMethod === 'pairing' && !pairingNumber) {
     if (process.stdin.isTTY) {
       const input = await askQuestion(
-        chalk.yellow('\n📱 Enter your WhatsApp number with country code (e.g. 2348012345678), or leave blank for QR/Web Pairing: ')
+        chalk.yellow('\n📱 Enter your WhatsApp number with country code (e.g. 2349019991381), or leave blank for QR/Web Pairing: ')
       );
       pairingNumber = input.replace(/[^0-9]/g, '');
     } else {
@@ -114,31 +136,12 @@ async function startBot() {
 
   const useEnvPairing = !state.creds.registered && authMethod === 'pairing' && Boolean(pairingNumber);
 
-const msgStore = new Map();
-function rememberMessage(keyId, message) {
-  if (!keyId || !message) return;
-  msgStore.set(keyId, message);
-  if (msgStore.size > 500) {
-    const oldestKey = msgStore.keys().next().value;
-    msgStore.delete(oldestKey);
-  }
-}
-
-const processedIds = new Set();
-function markProcessed(id) {
-  if (!id) return true;
-  if (processedIds.has(id)) return false;
-  processedIds.add(id);
-  if (processedIds.size > 1000) {
-    const first = processedIds.values().next().value;
-    processedIds.delete(first);
-  }
-  return true;
-}
-
-const sock = makeWASocket({
+  // Use Baileys 7.3+ native reconnect engine (`autoConnect: false` + `sock.connect()`)
+  // so post-pairing `515` restarts happen immediately in memory on the same authState!
+  const sock = makeWASocket({
     version,
     logger,
+    autoConnect: false,
     auth: {
       creds: state.creds,
       keys: makeCacheableSignalKeyStore(state.keys, logger),
@@ -154,34 +157,38 @@ const sock = makeWASocket({
   });
 
   botState.activeSock = sock;
-  sock.ev.on('creds.update', saveCreds);
 
-  // Request 8-digit pairing code automatically when PAIRING_NUMBER is provided
-  if (useEnvPairing && !pairingRequested) {
-    pairingRequested = true;
-    setTimeout(async () => {
-      try {
-        const code = await sock.requestPairingCode(pairingNumber);
-        const formatted = code?.match(/.{1,4}/g)?.join('-') || code;
-        console.log(chalk.bgGreen.black.bold(`\n 🔑 YOUR WHATSAPP PAIRING CODE:  ${formatted} `));
-        console.log(
-          chalk.cyan(
-            '👉 On WhatsApp: Settings → Linked Devices → Link a Device → "Link with phone number instead"\n'
-          )
-        );
-      } catch (err) {
-        pairingRequested = false;
-        console.error(chalk.red('[AUTH] Failed to request pairing code:'), err.message);
-      }
-    }, 3000);
-  }
+  // Serialize creds writes so rapid pair-success updates never race
+  let saveChain = Promise.resolve();
+  sock.ev.on('creds.update', () => {
+    saveChain = saveChain.then(() => saveCreds()).catch((err) => {
+      console.error('[AUTH] Failed to save creds:', err.message);
+    });
+  });
 
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect, qr } = update;
 
     if (qr) {
       botState.latestQr = qr;
-      if (!useEnvPairing) {
+
+      // Request pairing code right when the Noise handshake is ready (first QR event)
+      if (useEnvPairing && !state.creds.registered && !pairingRequested) {
+        pairingRequested = true;
+        try {
+          const code = await sock.requestPairingCode(pairingNumber);
+          const formatted = code?.match(/.{1,4}/g)?.join('-') || code;
+          console.log(chalk.bgGreen.black.bold(`\n 🔑 YOUR WHATSAPP PAIRING CODE:  ${formatted} `));
+          console.log(
+            chalk.cyan(
+              '👉 On WhatsApp: Settings → Linked Devices → Link a Device → "Link with phone number instead"\n'
+            )
+          );
+        } catch (err) {
+          pairingRequested = false;
+          console.error(chalk.red('[AUTH] Failed to request pairing code:'), err.message);
+        }
+      } else if (!useEnvPairing) {
         console.log(chalk.cyan('\n📲 Scan this QR code in WhatsApp → Linked Devices → Link a Device (or open the web dashboard):\n'));
         qrcode.generate(qr, { small: true });
       }
@@ -220,21 +227,31 @@ const sock = makeWASocket({
     if (connection === 'close') {
       botState.connected = false;
       const statusCode = new Boom(lastDisconnect?.error)?.output?.statusCode;
-      const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
+
+      if (statusCode === DisconnectReason.restartRequired) {
+        console.log(chalk.cyan('[WA] Pairing accepted (code: 515) — completing login automatically...'));
+        return;
+      }
+
+      if (statusCode === DisconnectReason.loggedOut) {
+        pairingRequested = false;
+        console.log(chalk.red('[WA] Session logged out (code: 401).'));
+        if (!config.sessionId) {
+          try {
+            fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+            console.log(chalk.yellow('[WA] Automatically cleared stale auth_info/. Restart with `npm start` to pair again.'));
+          } catch {
+            console.log(chalk.yellow('[WA] Delete auth_info/ and restart with `npm start` to pair again.'));
+          }
+        } else {
+          console.log(chalk.yellow('[WA] Clear or regenerate SESSION_ID and restart to pair again.'));
+        }
+        return;
+      }
 
       console.log(
-        chalk.yellow(`[WA] Connection closed (code: ${statusCode || 'unknown'}). Reconnecting: ${shouldReconnect}`)
+        chalk.yellow(`[WA] Connection closed (code: ${statusCode || 'unknown'}). Baileys will reconnect automatically...`)
       );
-
-      if (shouldReconnect) {
-        setTimeout(() => startBot(), 3000);
-      } else {
-        console.log(
-          chalk.red(
-            '[WA] Session logged out. Delete auth_info/ (or clear SESSION_ID) and restart to link again.'
-          )
-        );
-      }
     }
   });
 
@@ -324,6 +341,11 @@ const sock = makeWASocket({
     } catch (err) {
       console.error('[GROUP_UPDATE] Error:', err.message);
     }
+  });
+
+  // Start the connection after all listeners are attached
+  sock.connect().catch((err) => {
+    console.error(chalk.red('[WA] Connection ended:'), err?.message || err);
   });
 }
 
