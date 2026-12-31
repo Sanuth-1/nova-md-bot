@@ -1,0 +1,38 @@
+{
+  "name": "nova-md-bot",
+  "version": "1.0.0",
+  "description": "Feature-rich WhatsApp Multi-Device (MD) Group & Utility Bot built with Baileys v7 — Pairing Code & QR auth, modular plugins, group admin, stickers, downloaders, AI, and games.",
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "whatsapp-bot",
+    "whatsapp-md",
+    "baileys",
+    "group-bot",
+    "sticker-bot",
+    "nodejs"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@hapi/boom": "^10.0.1",
+    "@whiskeysockets/baileys": "^7.3.1",
+    "axios": "^1.7.9",
+    "chalk": "^5.4.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "ffmpeg-static": "^5.2.0",
+    "fluent-ffmpeg": "^2.1.3",
+    "node-webpmux": "^3.2.1",
+    "pino": "^9.6.0",
+    "qrcode-terminal": "^0.12.0",
+    "yt-search": "^2.12.1"
+  }
+}

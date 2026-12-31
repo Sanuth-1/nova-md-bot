@@ -1,0 +1,12 @@
+services:
+  nova-md-bot:
+    build: .
+    container_name: nova-md-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - ./auth_info:/app/auth_info
+      - ./data:/app/data
