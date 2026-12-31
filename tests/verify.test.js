@@ -230,13 +230,26 @@ describe('NOVA-MD Bot Core Verification', () => {
     }
   });
 
-  test('Cloud PaaS manifests exist and JSON manifests parse cleanly', () => {
-    for (const file of ['render.yaml', 'app.json', 'Procfile', 'railway.json', 'fly.toml', 'heroku.yml', 'Dockerfile']) {
+  test('Cloud PaaS, Panel, VPS, and Termux deployment files exist and parse cleanly', () => {
+    for (const file of [
+      'render.yaml',
+      'app.json',
+      'Procfile',
+      'railway.json',
+      'fly.toml',
+      'heroku.yml',
+      'Dockerfile',
+      'panel/egg-sanuth-bot.json',
+      'scripts/install-vps.sh',
+      'scripts/install-termux.sh',
+    ]) {
       assert.ok(fs.existsSync(path.resolve(process.cwd(), file)), `${file} should exist`);
     }
     const appJson = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'app.json'), 'utf8'));
     assert.equal(appJson.stack, 'container');
     const railwayJson = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'railway.json'), 'utf8'));
     assert.equal(railwayJson.build.builder, 'DOCKERFILE');
+    const eggJson = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'panel/egg-sanuth-bot.json'), 'utf8'));
+    assert.equal(eggJson.meta.version, 'PTDL_v2');
   });
 });

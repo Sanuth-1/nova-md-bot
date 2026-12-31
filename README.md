@@ -57,68 +57,90 @@ npm start
 
 ---
 
-## 🖥️ Hosting Guides
+## 🖥️ Hosting Guides (Panel, VPS, Termux & Cloud PaaS)
 
-### Pterodactyl / Bot Panel (Katabump, Bot-Hosting, etc.)
-1. Upload the files or connect your GitHub repository.
-2. Select **Node.js 20+** as the startup egg (`npm start` or `node index.js`).
-3. Set `OWNER_NUMBER`, `AUTH_METHOD=pairing`, and `PAIRING_NUMBER` in your `.env` or panel environment variables.
-4. Start the server and copy the 8-digit pairing code from the console.
+### 1. 🎛️ Bot Hosting Panels (KataBump, Bot-Hosting.net, SillyDev, Pterodactyl)
+Works on any Node.js 20/22 Pterodactyl panel **without root access**:
+1. Create a **Node.js** server on your panel (choose **Node 20** or **Node 22** under the **Startup** tab).
+2. Either:
+   - **GitHub deploy (easiest):** Paste `https://github.com/Sanuth-1/nova-md-bot` in your panel's Git Repository field, OR
+   - **ZIP upload (KataBump / File Manager):** Download this repo as a ZIP from GitHub → upload & unarchive in the panel's **Files** tab, OR
+   - **Self-hosted Pterodactyl admins:** Import [`panel/egg-sanuth-bot.json`](panel/egg-sanuth-bot.json) directly in Pterodactyl Admin → Nests → Import Egg.
+3. Set Startup File to **`index.js`** (or Startup Command to `npm start`).
+4. Add a `.env` file (or use the panel's **Variables / Environment** tab):
+   ```env
+   BOT_NAME=Sanuth
+   PREFIX=Sanuth
+   OWNER_NUMBER=2348012345678
+   AUTH_METHOD=pairing
+   PAIRING_NUMBER=2348012345678
+   ```
+5. Click **Start** → copy the **8-digit Pairing Code** printed in the console → enter it in **WhatsApp → Linked Devices → Link with phone number instead**!
 
-### VPS with PM2 (24/7 uptime)
+---
+
+### 2. 🖥️ Linux VPS (Ubuntu / Debian) — 1-Command Setup
+Run this single command on any fresh Ubuntu/Debian VPS (installs Node.js 22, `ffmpeg`, `yt-dlp`, `pm2`, clones the bot, and guides you through `.env`):
 ```bash
-npm install -g pm2
+curl -fsSL https://raw.githubusercontent.com/Sanuth-1/nova-md-bot/main/scripts/install-vps.sh | bash
+```
+Then link once in foreground (`npm start`) and run 24/7 with PM2:
+```bash
+cd ~/sanuth-bot
 pm2 start ecosystem.config.cjs
-pm2 save
-pm2 startup
+pm2 save && pm2 startup
 ```
 
-### Docker / Docker Compose
+Or deploy via Docker Compose:
 ```bash
 docker compose up -d --build
 docker compose logs -f
 ```
 
-### ☁️ Cloud PaaS Hosting (Render, Koyeb, Railway, Heroku, Fly.io)
+---
 
-NOVA-MD includes a built-in **Web Status & Browser Pairing Dashboard** (`/`), a `/health` probe endpoint, automatic `RENDER_EXTERNAL_URL` / `KOYEB_PUBLIC_DOMAIN` / `APP_URL` self-ping keep-alive, and portable `SESSION_ID` restoration so it stays logged in across cloud redeploys.
+### 3. 📱 Android Termux — 1-Command Setup
+> **Important:** Install **Termux from [F-Droid](https://f-droid.org/packages/com.termux/)** (not Google Play Store, which is outdated).
+
+Open Termux and run:
+```bash
+pkg install -y curl && curl -fsSL https://raw.githubusercontent.com/Sanuth-1/nova-md-bot/main/scripts/install-termux.sh | bash
+```
+The script installs `nodejs-lts`, `git`, `ffmpeg`, `python`, `yt-dlp`, enables `termux-wake-lock` (so Android won't kill the bot when your screen locks), configures `.env`, and starts **Sanuth** immediately!
+
+---
+
+### 4. ☁️ Cloud PaaS Hosting (Render, Koyeb, Railway, Heroku, Fly.io)
+
+Sanuth includes a built-in **Web Status & Browser Pairing Dashboard** (`/`), a `/health` probe endpoint, automatic `RENDER_EXTERNAL_URL` / `KOYEB_PUBLIC_DOMAIN` / `APP_URL` self-ping keep-alive, and portable `SESSION_ID` restoration so it stays logged in across cloud redeploys.
 
 #### Step-by-Step Cloud Pairing Workflow (Zero Terminal Required)
 1. Deploy the repository to any Cloud PaaS below (set `OWNER_NUMBER` and optionally `WEB_PASSWORD`).
 2. Open your deployed app URL (e.g. `https://nova-md-bot.onrender.com`) in your browser.
 3. Enter your WhatsApp number (e.g. `2348012345678`) and click **Get Pairing Code** (or scan the live QR code shown on the page).
-4. Once connected, send **`.session`** to the bot in WhatsApp — it will DM you a `NOVA-MD~...` session string.
+4. Once connected, send **`Sanuth session`** (or reply `session` to any bot message) in WhatsApp — it will DM you a `NOVA-MD~...` session string.
 5. Paste that string into your platform's **`SESSION_ID`** environment variable so the bot reconnects automatically after restarts or redeploys!
 
-#### Render (Blueprint — `render.yaml`)
-1. Push this repo to GitHub.
-2. In Render Dashboard, click **New → Blueprint** and select your repo (`render.yaml` is auto-detected).
-3. Set `OWNER_NUMBER` (and `WEB_PASSWORD` if desired) and deploy.
-4. Render's `RENDER_EXTERNAL_URL` is auto-detected for `/health` keep-alive.
+- **Render (`render.yaml`):** New → Blueprint → select repo → set `OWNER_NUMBER`.
+- **Koyeb (`Dockerfile`):** Create Service → GitHub → Docker builder → Port `3000`, health check `/health`.
+- **Railway (`railway.json`):** New Project → Deploy from GitHub Repo → set `OWNER_NUMBER`.
+- **Heroku (`app.json` + `heroku.yml`):** Uses `container` stack automatically (`ffmpeg` + `yt-dlp` included).
+- **Fly.io (`fly.toml`):** `fly launch --no-deploy && fly secrets set OWNER_NUMBER=... && fly deploy`.
 
-#### Koyeb (`Dockerfile`)
-1. In Koyeb Dashboard, click **Create Service → GitHub**, select your repo, and choose **Docker** builder (`Dockerfile`).
-2. Set Port `3000`, health check path `/health`, and env vars `OWNER_NUMBER` (plus `SESSION_ID` after first link).
-3. `KOYEB_PUBLIC_DOMAIN` is auto-detected for keep-alive.
+---
 
-#### Railway (`railway.json`)
-1. In Railway, click **New Project → Deploy from GitHub Repo** (`railway.json` auto-selects `Dockerfile` and `/health`).
-2. Add `OWNER_NUMBER` (and `SESSION_ID` after first link) in **Variables** and generate a public domain to open the pairing dashboard.
+## 💸 Where to Host for Free
 
-#### Heroku (`app.json` + `heroku.yml`)
-1. Uses the `container` stack via `heroku.yml` + `Dockerfile` (so `ffmpeg` and `yt-dlp` work out of the box).
-2. Deploy via Heroku Git/GitHub or `heroku stack:set container && git push heroku main`, set `OWNER_NUMBER`, `APP_URL`, and `SESSION_ID`.
-
-#### Fly.io (`fly.toml`)
-```bash
-fly launch --no-deploy
-fly secrets set OWNER_NUMBER=2348012345678 WEB_PASSWORD=yourpassword
-fly deploy
-```
-After linking via the browser dashboard, save your `SESSION_ID`:
-```bash
-fly secrets set SESSION_ID="NOVA-MD~..."
-```
+| Category | Provider | Free Allowance | Card Needed? | Notes |
+| --- | --- | --- | --- | --- |
+| **Bot Panel** | **[KataBump](https://katabump.com)** | 308 MB RAM, 716 MB Disk, Node.js | **No** | Free renewal click every 4 days in dashboard |
+| **Bot Panel** | **[Bot-Hosting.net](https://bot-hosting.net)** | 24/7 Pterodactyl Node.js panel | **No** | Deploy from GitHub; renew with free daily coins |
+| **Bot Panel** | **[SillyDev](https://sillydev.co.uk)** | 24/7 Node.js bot hosting | **No** | Free Pterodactyl panel tier |
+| **Phone (Local)** | **[Termux (F-Droid)](https://f-droid.org/packages/com.termux/)** | Your Android phone | **No** | 100% free forever; uses `termux-wake-lock` |
+| **Always-Free VPS** | **[Oracle Cloud Free Tier](https://www.oracle.com/cloud/free/)** | 2 Arm OCPUs + 12 GB RAM + 200 GB disk | Yes (verification only) | Best 24/7 forever VPS; runs PM2 or Docker easily |
+| **Always-Free VPS** | **[Google Cloud Free Tier](https://cloud.google.com/free)** | 1 `e2-micro` VM (1 GB RAM, 30 GB disk) | Yes (verification only) | Must pick US region (`us-west1`/`us-central1`/`us-east1`) |
+| **Cloud PaaS** | **[Render](https://render.com)** | 750 hrs/mo free Docker web service | **No** | Sleeps after 15m idle — ping `/health` with free [UptimeRobot](https://uptimerobot.com) |
+| **Cloud PaaS** | **[Koyeb](https://www.koyeb.com)** | 1 free Docker instance (512 MB RAM) | Varies | Scales to zero after 1h idle; set `SESSION_ID` |
 
 ---
 

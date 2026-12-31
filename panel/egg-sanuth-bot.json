@@ -1,0 +1,103 @@
+{
+  "_comment": "Pterodactyl Panel Egg for Sanuth WhatsApp MD Bot (Node.js 22)",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "exported_at": "2026-12-31T00:00:00+00:00",
+  "name": "Sanuth WhatsApp MD Bot",
+  "author": "Sanuth-1",
+  "description": "Modular WhatsApp Multi-Device Bot (Baileys v7) with 73 commands, Sanuth prefix + reply-to-bot trigger, Pairing Code / QR login, and Web Dashboard.",
+  "features": null,
+  "docker_images": {
+    "Node.js 22": "ghcr.io/parkervcp/yolks:nodejs_22",
+    "Node.js 20": "ghcr.io/parkervcp/yolks:nodejs_20"
+  },
+  "file_denylist": [],
+  "startup": "if [[ -d .git ]] && [[ \"${AUTO_UPDATE}\" == \"1\" ]]; then git pull --ff-only; fi; if [[ -f package.json ]]; then npm install --omit=dev; fi; node index.js",
+  "config": {
+    "files": "{}",
+    "startup": "{\r\n    \"done\": \"connected as\"\r\n}",
+    "logs": "{}",
+    "stop": "^C"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\napt-get update && apt-get install -y git curl\nmkdir -p /mnt/server\ncd /mnt/server\nif [ ! -d .git ]; then\n  git clone https://github.com/Sanuth-1/nova-md-bot.git .\nelse\n  git pull --ff-only\nfi\nnpm install --omit=dev\necho \"Sanuth Bot installation complete!\"",
+      "container": "node:22-slim",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "name": "Bot Name",
+      "description": "Display name of the bot",
+      "env_variable": "BOT_NAME",
+      "default_value": "Sanuth",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:32",
+      "field_type": "text"
+    },
+    {
+      "name": "Command Prefix",
+      "description": "Word or symbol prefix (e.g. Sanuth or .). Replying to the bot also runs commands without a prefix.",
+      "env_variable": "PREFIX",
+      "default_value": "Sanuth",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:20",
+      "field_type": "text"
+    },
+    {
+      "name": "Owner Number",
+      "description": "Owner WhatsApp phone number in international format without + (e.g. 2348012345678)",
+      "env_variable": "OWNER_NUMBER",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:64",
+      "field_type": "text"
+    },
+    {
+      "name": "Auth Method",
+      "description": "Link via 8-digit pairing code (pairing) or terminal QR code (qr)",
+      "env_variable": "AUTH_METHOD",
+      "default_value": "pairing",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|in:pairing,qr",
+      "field_type": "text"
+    },
+    {
+      "name": "Pairing Number",
+      "description": "WhatsApp number to pair when AUTH_METHOD=pairing (digits only, e.g. 2348012345678)",
+      "env_variable": "PAIRING_NUMBER",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:20",
+      "field_type": "text"
+    },
+    {
+      "name": "Session ID",
+      "description": "Optional NOVA-MD~... session string exported from .session",
+      "env_variable": "SESSION_ID",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string",
+      "field_type": "text"
+    },
+    {
+      "name": "Auto Update on Start",
+      "description": "Set to 1 to automatically git pull updates on server restart",
+      "env_variable": "AUTO_UPDATE",
+      "default_value": "0",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|boolean",
+      "field_type": "text"
+    }
+  ]
+}
