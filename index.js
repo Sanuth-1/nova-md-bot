@@ -304,7 +304,9 @@ async function startBot() {
 
         db.data.stats.messagesHandled += 1;
 
-        const m = await serializeMessage(sock, rawMsg);
+        const m = await serializeMessage(sock, rawMsg, {
+          getStoredMessage: (id) => msgStore.get(id),
+        });
         if (!m) continue;
 
         // Auto-read incoming messages if enabled

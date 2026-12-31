@@ -98,7 +98,17 @@ export const commands = [
       const targetChat = sendToDm ? m.sender : m.chat;
 
       await m.react('👁️').catch(() => {});
-      const media = await m.quoted.download();
+      let media;
+      try {
+        media = await m.quoted.download();
+      } catch (err) {
+        if (/directPath|media URL|mediaKey/i.test(err?.message || '')) {
+          return m.reply(
+            '⚠️ *Cannot open this View-Once:* It was either already viewed/expired, or sent before Sanuth came online.\n\n💡 _Reply to a fresh, unopened View-Once sent while the bot is running!_'
+          );
+        }
+        throw err;
+      }
       const caption = media.caption
         ? `👁️ *View-Once Revealed*\n\n${media.caption}`
         : `👁️ *View-Once Revealed by ${config.botName}*`;
