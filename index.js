@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import readline from 'node:readline';
 import { Boom } from '@hapi/boom';
-import express from 'express';
 import pino from 'pino';
 import chalk from 'chalk';
 import qrcode from 'qrcode-terminal';
@@ -20,6 +19,7 @@ import registry from './lib/pluginLoader.js';
 import { serializeMessage } from './lib/serialize.js';
 import { handleAntiLink, handleGroupParticipantsUpdate } from './lib/groupEvents.js';
 import { AUTH_DIR, restoreSessionFromEnv } from './lib/session.js';
+import { startWebServer } from './lib/webServer.js';
 
 const AUTO_REACT_EMOJIS = ['🔥', '⚡', '✨', '👍', '❤️', '😂', '🤖', '💎', '🎯', '🙌'];
 
@@ -27,6 +27,8 @@ const botState = {
   startedAt: Date.now(),
   connected: false,
   user: null,
+  latestQr: null,
+  activeSock: null,
 };
 
 function parseCliArgs() {
@@ -57,38 +59,6 @@ function askQuestion(promptText) {
       resolve(answer.trim());
     });
   });
-}
-
-function startHealthServer() {
-  const app = express();
-  app.get('/', (_req, res) => {
-    res.json({
-      bot: config.botName,
-      version: config.version,
-      status: botState.connected ? 'connected' : 'connecting',
-      mode: db.data.settings.mode,
-      prefix: db.data.settings.prefix,
-      uptimeSeconds: Math.floor((Date.now() - botState.startedAt) / 1000),
-      pluginsLoaded: registry.plugins.length,
-      commandsRun: db.data.stats.commandsRun,
-    });
-  });
-
-  app.get('/health', (_req, res) => res.status(200).send('OK'));
-
-  const server = app.listen(config.port, () => {
-    console.log(chalk.cyan(`[SERVER] Health endpoint listening on port ${config.port}`));
-  });
-
-  server.on('error', (err) => {
-    if (err.code === 'EADDRINUSE') {
-      console.warn(chalk.yellow(`[SERVER] Port ${config.port} already in use — skipping health server.`));
-    } else {
-      console.error('[SERVER] Error:', err.message);
-    }
-  });
-
-  return server;
 }
 
 function printBanner() {
@@ -126,23 +96,23 @@ async function startBot() {
     console.warn(chalk.yellow('[WA] Could not fetch latest WA version, using bundled default.'));
   }
 
-  // Ask for phone number interactively if using pairing mode and no creds/number exist yet
+  // Ask for phone number interactively if using pairing mode in a local/VPS/Termux TTY
   if (!state.creds.registered && authMethod === 'pairing' && !pairingNumber) {
     if (process.stdin.isTTY) {
       const input = await askQuestion(
-        chalk.yellow('\n📱 Enter your WhatsApp number with country code (e.g. 2348012345678), or leave blank for QR code: ')
+        chalk.yellow('\n📱 Enter your WhatsApp number with country code (e.g. 2348012345678), or leave blank for QR/Web Pairing: ')
       );
       pairingNumber = input.replace(/[^0-9]/g, '');
     } else {
       console.log(
-        chalk.yellow(
-          '[AUTH] AUTH_METHOD=pairing but PAIRING_NUMBER is empty in non-interactive terminal. Falling back to QR code.'
+        chalk.cyan(
+          `[AUTH] Headless Cloud PaaS mode detected. Open http://0.0.0.0:${config.port} (your app URL) to link via Pairing Code or QR Code, or set SESSION_ID / PAIRING_NUMBER.`
         )
       );
     }
   }
 
-  const usePairing = !state.creds.registered && authMethod === 'pairing' && Boolean(pairingNumber);
+  const useEnvPairing = !state.creds.registered && authMethod === 'pairing' && Boolean(pairingNumber);
 
   const sock = makeWASocket({
     version,
@@ -158,10 +128,11 @@ async function startBot() {
     defaultQueryTimeoutMs: 60_000,
   });
 
+  botState.activeSock = sock;
   sock.ev.on('creds.update', saveCreds);
 
-  // Request 8-digit pairing code after short socket handshake delay
-  if (usePairing && !pairingRequested) {
+  // Request 8-digit pairing code automatically when PAIRING_NUMBER is provided
+  if (useEnvPairing && !pairingRequested) {
     pairingRequested = true;
     setTimeout(async () => {
       try {
@@ -183,13 +154,17 @@ async function startBot() {
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect, qr } = update;
 
-    if (qr && !usePairing) {
-      console.log(chalk.cyan('\n📲 Scan this QR code in WhatsApp → Linked Devices → Link a Device:\n'));
-      qrcode.generate(qr, { small: true });
+    if (qr) {
+      botState.latestQr = qr;
+      if (!useEnvPairing) {
+        console.log(chalk.cyan('\n📲 Scan this QR code in WhatsApp → Linked Devices → Link a Device (or open the web dashboard):\n'));
+        qrcode.generate(qr, { small: true });
+      }
     }
 
     if (connection === 'open') {
       botState.connected = true;
+      botState.latestQr = null;
       botState.user = sock.user;
       pairingRequested = false;
       console.log(
@@ -229,7 +204,7 @@ async function startBot() {
       } else {
         console.log(
           chalk.red(
-            '[WA] Session logged out. Delete the auth_info/ folder and restart to pair or scan QR again.'
+            '[WA] Session logged out. Delete auth_info/ (or clear SESSION_ID) and restart to link again.'
           )
         );
       }
@@ -314,7 +289,13 @@ async function main() {
   const count = await registry.loadAll();
   console.log(chalk.green(`[PLUGINS] Loaded ${count} commands across ${registry.getByCategory().size} categories.`));
 
-  startHealthServer();
+  startWebServer(botState, {
+    requestPairingCode: async (phone) => {
+      if (!botState.activeSock) throw new Error('WhatsApp socket is not ready yet.');
+      return await botState.activeSock.requestPairingCode(phone);
+    },
+  });
+
   await startBot();
 }
 

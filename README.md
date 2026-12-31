@@ -78,10 +78,46 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
-### Cloud PaaS (Render / Koyeb)
-1. Link your WhatsApp once locally or on a panel.
-2. Send `.session` to the bot — it will DM you a `NOVA-MD~...` session string.
-3. Deploy this repo using the included `Dockerfile` and set `SESSION_ID=NOVA-MD~...` and `OWNER_NUMBER=...` in your host's environment variables.
+### ☁️ Cloud PaaS Hosting (Render, Koyeb, Railway, Heroku, Fly.io)
+
+NOVA-MD includes a built-in **Web Status & Browser Pairing Dashboard** (`/`), a `/health` probe endpoint, automatic `RENDER_EXTERNAL_URL` / `KOYEB_PUBLIC_DOMAIN` / `APP_URL` self-ping keep-alive, and portable `SESSION_ID` restoration so it stays logged in across cloud redeploys.
+
+#### Step-by-Step Cloud Pairing Workflow (Zero Terminal Required)
+1. Deploy the repository to any Cloud PaaS below (set `OWNER_NUMBER` and optionally `WEB_PASSWORD`).
+2. Open your deployed app URL (e.g. `https://nova-md-bot.onrender.com`) in your browser.
+3. Enter your WhatsApp number (e.g. `2348012345678`) and click **Get Pairing Code** (or scan the live QR code shown on the page).
+4. Once connected, send **`.session`** to the bot in WhatsApp — it will DM you a `NOVA-MD~...` session string.
+5. Paste that string into your platform's **`SESSION_ID`** environment variable so the bot reconnects automatically after restarts or redeploys!
+
+#### Render (Blueprint — `render.yaml`)
+1. Push this repo to GitHub.
+2. In Render Dashboard, click **New → Blueprint** and select your repo (`render.yaml` is auto-detected).
+3. Set `OWNER_NUMBER` (and `WEB_PASSWORD` if desired) and deploy.
+4. Render's `RENDER_EXTERNAL_URL` is auto-detected for `/health` keep-alive.
+
+#### Koyeb (`Dockerfile`)
+1. In Koyeb Dashboard, click **Create Service → GitHub**, select your repo, and choose **Docker** builder (`Dockerfile`).
+2. Set Port `3000`, health check path `/health`, and env vars `OWNER_NUMBER` (plus `SESSION_ID` after first link).
+3. `KOYEB_PUBLIC_DOMAIN` is auto-detected for keep-alive.
+
+#### Railway (`railway.json`)
+1. In Railway, click **New Project → Deploy from GitHub Repo** (`railway.json` auto-selects `Dockerfile` and `/health`).
+2. Add `OWNER_NUMBER` (and `SESSION_ID` after first link) in **Variables** and generate a public domain to open the pairing dashboard.
+
+#### Heroku (`app.json` + `heroku.yml`)
+1. Uses the `container` stack via `heroku.yml` + `Dockerfile` (so `ffmpeg` and `yt-dlp` work out of the box).
+2. Deploy via Heroku Git/GitHub or `heroku stack:set container && git push heroku main`, set `OWNER_NUMBER`, `APP_URL`, and `SESSION_ID`.
+
+#### Fly.io (`fly.toml`)
+```bash
+fly launch --no-deploy
+fly secrets set OWNER_NUMBER=2348012345678 WEB_PASSWORD=yourpassword
+fly deploy
+```
+After linking via the browser dashboard, save your `SESSION_ID`:
+```bash
+fly secrets set SESSION_ID="NOVA-MD~..."
+```
 
 ---
 

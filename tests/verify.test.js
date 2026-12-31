@@ -9,8 +9,10 @@ import { Database } from '../lib/database.js';
 import { containsLink } from '../lib/groupEvents.js';
 import { buildStickerExif } from '../lib/exif.js';
 import { jidToNumber, numberToJid, serializeMessage } from '../lib/serialize.js';
+import { createWebApp } from '../lib/webServer.js';
 import { safeEvaluateMath } from '../plugins/ai_utils.js';
 import { checkWinner, renderBoard } from '../plugins/games.js';
+import config from '../config.js';
 
 describe('NOVA-MD Bot Core Verification', () => {
   test('loads all plugins and registers expected commands & aliases', async () => {
@@ -129,5 +131,66 @@ describe('NOVA-MD Bot Core Verification', () => {
     await registry.dispatch(mockSock, m, { startedAt: Date.now() });
 
     assert.ok(replies.some((r) => typeof r === 'string' && r.includes('Group Admins')));
+  });
+
+  test('Cloud PaaS web server serves dashboard, /health, /api/status, and /api/pair', async () => {
+    const state = { startedAt: Date.now(), connected: false, latestQr: 'mock-qr-payload' };
+    const app = createWebApp(state, {
+      requestPairingCode: async (phone) => {
+        assert.equal(phone, '2348012345678');
+        return 'ABCD1234';
+      },
+    });
+
+    const server = await new Promise((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+
+    try {
+      const { port } = server.address();
+      const base = `http://127.0.0.1:${port}`;
+
+      const healthRes = await fetch(`${base}/health`);
+      assert.equal(healthRes.status, 200);
+      const healthJson = await healthRes.json();
+      assert.equal(healthJson.ok, true);
+
+      const htmlRes = await fetch(`${base}/`);
+      assert.equal(htmlRes.status, 200);
+      const html = await htmlRes.text();
+      assert.ok(html.includes('Cloud PaaS Pairing'));
+
+      const statusRes = await fetch(`${base}/api/status`);
+      const statusJson = await statusRes.json();
+      assert.equal(statusJson.qr, 'mock-qr-payload');
+
+      const pairRes = await fetch(`${base}/api/pair`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: '+234 801 234 5678' }),
+      });
+      assert.equal(pairRes.status, 200);
+      const pairJson = await pairRes.json();
+      assert.equal(pairJson.code, 'ABCD-1234');
+
+      // Ensure /api/session is blocked when WEB_PASSWORD is not set
+      const prevPwd = config.webPanelPassword;
+      config.webPanelPassword = '';
+      const sessRes = await fetch(`${base}/api/session`, { method: 'POST' });
+      assert.equal(sessRes.status, 403);
+      config.webPanelPassword = prevPwd;
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
+  test('Cloud PaaS manifests exist and JSON manifests parse cleanly', () => {
+    for (const file of ['render.yaml', 'app.json', 'Procfile', 'railway.json', 'fly.toml', 'heroku.yml', 'Dockerfile']) {
+      assert.ok(fs.existsSync(path.resolve(process.cwd(), file)), `${file} should exist`);
+    }
+    const appJson = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'app.json'), 'utf8'));
+    assert.equal(appJson.stack, 'container');
+    const railwayJson = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'railway.json'), 'utf8'));
+    assert.equal(railwayJson.build.builder, 'DOCKERFILE');
   });
 });

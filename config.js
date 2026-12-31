@@ -34,6 +34,8 @@ export const config = {
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   openaiApiKey: process.env.OPENAI_API_KEY || '',
   port: parseInt(process.env.PORT || '3000', 10) || 3000,
+  appUrl: process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || process.env.KOYEB_PUBLIC_DOMAIN || '',
+  webPanelPassword: process.env.WEB_PASSWORD || '',
   timezone: process.env.TIMEZONE || 'Africa/Lagos',
   logLevel: process.env.LOG_LEVEL || 'warn',
   version: '1.0.0',

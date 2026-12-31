@@ -1,0 +1,64 @@
+{
+  "name": "NOVA-MD WhatsApp Bot",
+  "description": "Modular WhatsApp Multi-Device (Baileys v7) group & utility bot with 73 commands, browser Pairing Code / QR dashboard, stickers, downloaders, AI, and games.",
+  "repository": "https://github.com/Sanuth-1/nova-md-bot",
+  "keywords": ["whatsapp-bot", "whatsapp-md", "baileys", "nodejs", "group-bot"],
+  "stack": "container",
+  "env": {
+    "BOT_NAME": {
+      "description": "Display name of your WhatsApp bot",
+      "value": "NOVA-MD",
+      "required": false
+    },
+    "OWNER_NAME": {
+      "description": "Bot owner display name",
+      "value": "Sanuth",
+      "required": false
+    },
+    "OWNER_NUMBER": {
+      "description": "Owner WhatsApp number in international format without + (e.g. 2348012345678)",
+      "required": true
+    },
+    "PREFIX": {
+      "description": "Command prefix (e.g. . ! /)",
+      "value": ".",
+      "required": false
+    },
+    "MODE": {
+      "description": "Bot mode: public or private",
+      "value": "public",
+      "required": false
+    },
+    "SESSION_ID": {
+      "description": "Paste your NOVA-MD~... SESSION_ID here (or leave empty on first boot and link via the web dashboard, then send .session)",
+      "required": false
+    },
+    "WEB_PASSWORD": {
+      "description": "Optional password to protect the web pairing dashboard (/api/pair and /api/session)",
+      "required": false
+    },
+    "AUTO_VIEW_STATUS": {
+      "description": "Auto-view WhatsApp statuses (true/false)",
+      "value": "true",
+      "required": false
+    },
+    "GEMINI_API_KEY": {
+      "description": "Optional Google Gemini API key for .ai command",
+      "required": false
+    },
+    "OPENAI_API_KEY": {
+      "description": "Optional OpenAI API key for .ai command",
+      "required": false
+    },
+    "APP_URL": {
+      "description": "Optional public app URL (https://your-app.herokuapp.com) for keep-alive self-ping",
+      "required": false
+    }
+  },
+  "formation": {
+    "web": {
+      "quantity": 1,
+      "size": "eco"
+    }
+  }
+}
