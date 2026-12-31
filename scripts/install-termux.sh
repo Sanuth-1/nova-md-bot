@@ -38,7 +38,7 @@ else
 fi
 
 echo "📦 Installing Node dependencies..."
-npm install --omit=dev
+npm install --omit=dev --omit=optional
 
 if [ ! -f ".env" ]; then
   cp .env.example .env
