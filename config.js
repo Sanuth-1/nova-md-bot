@@ -1,5 +1,5 @@
 import dotenv from 'dotenv';
-dotenv.config();
+dotenv.config({ override: true });
 
 const parseBool = (val, fallback = false) => {
   if (val === undefined || val === '') return fallback;
@@ -14,11 +14,18 @@ const parseNumbers = (val) => {
     .filter(Boolean);
 };
 
+// Ignore system shell $PREFIX paths (e.g. Termux's /data/data/com.termux/files/usr)
+const rawEnvPrefix = process.env.BOT_PREFIX || process.env.PREFIX || '';
+const safeEnvPrefix =
+  rawEnvPrefix && !rawEnvPrefix.includes('/com.termux/') && !rawEnvPrefix.startsWith('/usr')
+    ? rawEnvPrefix
+    : '';
+
 export const config = {
   botName: process.env.BOT_NAME || 'Sanuth',
   ownerName: process.env.OWNER_NAME || 'Sanuth',
   ownerNumbers: parseNumbers(process.env.OWNER_NUMBER || ''),
-  prefix: process.env.PREFIX || 'Sanuth',
+  prefix: safeEnvPrefix || 'Sanuth',
   mode: (process.env.MODE || 'public').toLowerCase() === 'private' ? 'private' : 'public',
   authMethod: (process.env.AUTH_METHOD || 'pairing').toLowerCase(), // 'pairing' | 'qr'
   pairingNumber: (process.env.PAIRING_NUMBER || '').replace(/[^0-9]/g, ''),
@@ -37,7 +44,7 @@ export const config = {
   appUrl: process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || process.env.KOYEB_PUBLIC_DOMAIN || '',
   webPanelPassword: process.env.WEB_PASSWORD || '',
   timezone: process.env.TIMEZONE || 'Africa/Lagos',
-  logLevel: process.env.LOG_LEVEL || 'warn',
+  logLevel: process.env.LOG_LEVEL || 'silent',
   version: '1.0.0',
   repoUrl: 'https://github.com/Sanuth-1/nova-md-bot',
 };
