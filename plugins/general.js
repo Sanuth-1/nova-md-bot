@@ -31,9 +31,10 @@ export const commands = [
     async execute(_sock, m, { registry, startedAt }) {
       const p = m.prefix;
 
-      // Detailed help for one command: .menu kick
+      // Detailed help for one command: Sanuth menu kick
       if (m.args[0]) {
-        const target = registry.get(m.args[0].replace(new RegExp(`^\\${p}`), ''));
+        const cleanedArg = m.args[0].toLowerCase().replace(new RegExp(`^${(m.rawPrefix || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'), '').trim();
+        const target = registry.get(cleanedArg || m.args[0]);
         if (!target) {
           return m.reply(`❓ Command *${m.args[0]}* not found. Use *${p}menu* to list all commands.`);
         }
@@ -65,7 +66,7 @@ export const commands = [
         `┃ 👤 *User:* ${m.pushName}\n` +
         `┃ 👑 *Owner:* ${config.ownerName}\n` +
         `┃ ⚙️ *Mode:* ${db.data.settings.mode.toUpperCase()}\n` +
-        `┃ 🔣 *Prefix:* [ ${p} ]\n` +
+        `┃ 🔣 *Prefix:* [ ${m.rawPrefix || p.trim()} ] or _Reply to Bot_\n` +
         `┃ ⏱️ *Uptime:* ${uptime}\n` +
         `┃ 💾 *RAM:* ${memMB} MB\n` +
         `┃ 🧩 *Commands:* ${registry.plugins.length}\n` +
@@ -80,7 +81,7 @@ export const commands = [
         out += `╰──────────────────\n`;
       }
 
-      out += `\n💡 _Tip: Type *${p}menu <command>* for detailed usage._`;
+      out += `\n💡 _Tip: Type *${p}menu <command>* for details, or reply directly to any of my messages with a command!_`;
       await m.reply(out);
     },
   },

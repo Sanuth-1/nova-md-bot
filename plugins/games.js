@@ -98,7 +98,7 @@ function decodeHtml(str = '') {
  * Non-command message listener for live Tic-Tac-Toe moves (1-9) and Trivia answers (A-D).
  */
 export async function onMessage(sock, m) {
-  if (!m.body || m.isCmd) return false;
+  if (!m.body || m.isPrefixCmd) return false;
 
   // 1. Check active Trivia in this chat
   const trivia = activeTrivia.get(m.chat);

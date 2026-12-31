@@ -15,16 +15,16 @@ const parseNumbers = (val) => {
 };
 
 export const config = {
-  botName: process.env.BOT_NAME || 'NOVA-MD',
-  ownerName: process.env.OWNER_NAME || 'Owner',
+  botName: process.env.BOT_NAME || 'Sanuth',
+  ownerName: process.env.OWNER_NAME || 'Sanuth',
   ownerNumbers: parseNumbers(process.env.OWNER_NUMBER || ''),
-  prefix: process.env.PREFIX || '.',
+  prefix: process.env.PREFIX || 'Sanuth',
   mode: (process.env.MODE || 'public').toLowerCase() === 'private' ? 'private' : 'public',
   authMethod: (process.env.AUTH_METHOD || 'pairing').toLowerCase(), // 'pairing' | 'qr'
   pairingNumber: (process.env.PAIRING_NUMBER || '').replace(/[^0-9]/g, ''),
   sessionId: process.env.SESSION_ID || '',
-  stickerPack: process.env.STICKER_PACK || process.env.BOT_NAME || 'NOVA-MD',
-  stickerAuthor: process.env.STICKER_AUTHOR || process.env.OWNER_NAME || 'NOVA-MD',
+  stickerPack: process.env.STICKER_PACK || process.env.BOT_NAME || 'Sanuth',
+  stickerAuthor: process.env.STICKER_AUTHOR || process.env.OWNER_NAME || 'Sanuth',
   autoViewStatus: parseBool(process.env.AUTO_VIEW_STATUS, true),
   autoLikeStatus: parseBool(process.env.AUTO_LIKE_STATUS, false),
   autoLikeEmoji: process.env.AUTO_LIKE_EMOJI || '❤️',

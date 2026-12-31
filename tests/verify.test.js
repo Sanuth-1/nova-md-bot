@@ -115,22 +115,68 @@ describe('NOVA-MD Bot Core Verification', () => {
         participant: '2348011111111@s.whatsapp.net',
       },
       pushName: 'Tester',
-      message: { conversation: '.kick @2348022222222' },
+      message: { conversation: 'sanuth kick @2348022222222' },
     };
 
     const m = await serializeMessage(mockSock, rawMsg);
     assert.equal(m.isGroup, true);
+    assert.equal(m.isPrefixCmd, true);
     assert.equal(m.isCmd, true);
     assert.equal(m.command, 'kick');
     assert.deepEqual(m.args, ['@2348022222222']);
+    assert.equal(m.prefix, 'Sanuth ');
     assert.equal(jidToNumber(numberToJid('2348012345678')), '2348012345678');
+
+    // Non-command word starting with prefix must NOT misfire
+    const normalMsg = await serializeMessage(mockSock, {
+      ...rawMsg,
+      message: { conversation: 'Sanuths phone is ringing' },
+    });
+    assert.equal(normalMsg.isCmd, false);
+
+    // Replying directly to a bot message triggers commands without any prefix
+    const replyToBotMsg = await serializeMessage(mockSock, {
+      ...rawMsg,
+      message: {
+        extendedTextMessage: {
+          text: 'kick @2348022222222',
+          contextInfo: {
+            stanzaId: 'bot-msg-1',
+            participant: '2349000000000@s.whatsapp.net',
+            quotedMessage: { conversation: 'Hello from Sanuth!' },
+          },
+        },
+      },
+    });
+    assert.equal(replyToBotMsg.isReplyToBot, true);
+    assert.equal(replyToBotMsg.isPrefixCmd, false);
+    assert.equal(replyToBotMsg.isCmd, true);
+    assert.equal(replyToBotMsg.command, 'kick');
 
     // Dispatching admin-only command as non-admin must be blocked with friendly notice
     const registry = new PluginRegistry();
     await registry.loadAll(path.resolve(process.cwd(), 'plugins'));
-    await registry.dispatch(mockSock, m, { startedAt: Date.now() });
+    await registry.dispatch(mockSock, replyToBotMsg, { startedAt: Date.now() });
 
     assert.ok(replies.some((r) => typeof r === 'string' && r.includes('Group Admins')));
+
+    // Replying to bot with casual non-command text should be silently ignored
+    const prevCount = replies.length;
+    const casualReply = await serializeMessage(mockSock, {
+      ...rawMsg,
+      message: {
+        extendedTextMessage: {
+          text: 'thanks bro!',
+          contextInfo: {
+            stanzaId: 'bot-msg-2',
+            participant: '2349000000000@s.whatsapp.net',
+            quotedMessage: { conversation: 'Hello from Sanuth!' },
+          },
+        },
+      },
+    });
+    await registry.dispatch(mockSock, casualReply, { startedAt: Date.now() });
+    assert.equal(replies.length, prevCount);
   });
 
   test('Cloud PaaS web server serves dashboard, /health, /api/status, and /api/pair', async () => {

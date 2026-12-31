@@ -1,13 +1,13 @@
 {
-  "name": "NOVA-MD WhatsApp Bot",
-  "description": "Modular WhatsApp Multi-Device (Baileys v7) group & utility bot with 73 commands, browser Pairing Code / QR dashboard, stickers, downloaders, AI, and games.",
+  "name": "Sanuth WhatsApp Bot",
+  "description": "Modular WhatsApp Multi-Device (Baileys v7) group & utility bot with 73 commands, Sanuth prefix + reply-to-bot triggers, browser Pairing Code / QR dashboard, stickers, downloaders, AI, and games.",
   "repository": "https://github.com/Sanuth-1/nova-md-bot",
   "keywords": ["whatsapp-bot", "whatsapp-md", "baileys", "nodejs", "group-bot"],
   "stack": "container",
   "env": {
     "BOT_NAME": {
       "description": "Display name of your WhatsApp bot",
-      "value": "NOVA-MD",
+      "value": "Sanuth",
       "required": false
     },
     "OWNER_NAME": {
@@ -20,8 +20,8 @@
       "required": true
     },
     "PREFIX": {
-      "description": "Command prefix (e.g. . ! /)",
-      "value": ".",
+      "description": "Command prefix (word like Sanuth or symbol like . ! /). Replying directly to any bot message also runs commands without a prefix.",
+      "value": "Sanuth",
       "required": false
     },
     "MODE": {

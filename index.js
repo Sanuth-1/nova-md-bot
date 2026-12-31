@@ -177,14 +177,16 @@ async function startBot() {
       // Notify owner once on startup (in own DM)
       if (config.ownerNumbers.length > 0) {
         const ownerJid = `${config.ownerNumbers[0]}@s.whatsapp.net`;
+        const curPrefix = db.data.settings.prefix;
+        const cmdPrefix = /[a-zA-Z0-9]$/.test(curPrefix) ? `${curPrefix} ` : curPrefix;
         sock
           .sendMessage(ownerJid, {
             text:
               `⚡ *${config.botName} is Online!*\n\n` +
-              `• *Prefix:* \`${db.data.settings.prefix}\`\n` +
+              `• *Prefix:* \`${curPrefix}\` _(or reply directly to my messages)_\n` +
               `• *Mode:* ${db.data.settings.mode.toUpperCase()}\n` +
               `• *Commands Loaded:* ${registry.plugins.length}\n\n` +
-              `Type *${db.data.settings.prefix}menu* to see all commands.`,
+              `Type *${cmdPrefix}menu* (or reply *menu* to this message) to see all commands.`,
           })
           .catch(() => {});
       }

@@ -8,13 +8,13 @@ services:
     autoDeploy: true
     envVars:
       - key: BOT_NAME
-        value: NOVA-MD
+        value: Sanuth
       - key: OWNER_NAME
-        value: Owner
+        value: Sanuth
       - key: OWNER_NUMBER
         sync: false
       - key: PREFIX
-        value: "."
+        value: Sanuth
       - key: MODE
         value: public
       - key: AUTH_METHOD

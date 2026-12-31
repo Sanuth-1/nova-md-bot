@@ -1,4 +1,4 @@
-# ⚡ NOVA-MD — WhatsApp Multi-Device Group & Utility Bot
+# ⚡ Sanuth — WhatsApp Multi-Device Group & Utility Bot
 
 A modular, fast, Levanter / Queen Anita–style **WhatsApp Multi-Device (MD) Bot** built with **Node.js 22 (ESM)** and **`@whiskeysockets/baileys` v7**.
 
@@ -6,8 +6,9 @@ A modular, fast, Levanter / Queen Anita–style **WhatsApp Multi-Device (MD) Bot
 
 ## ✨ Features
 
+- **Flexible Triggers:** Run commands by prefixing with **`Sanuth`** (case-insensitive, e.g. `Sanuth menu`, `sanuth kick @user`, `Sanuth sticker`) **OR by replying directly to any message from the bot** without any prefix (e.g. reply `menu`, `ping`, `ai hello`).
 - **Dual Authentication:** Link via **8-digit Pairing Code** (no second device needed!) or **QR Code**, plus portable `SESSION_ID` export for cloud PaaS hosts.
-- **Modular Plugin System:** Drop new `.js` files into `plugins/` and run `.reload` without restarting.
+- **Modular Plugin System:** Drop new `.js` files into `plugins/` and run `Sanuth reload` without restarting.
 - **👥 Group Admin & Protection:** `.kick`, `.add`, `.promote`, `.demote`, `.tagall`, `.hidetag`, `.mute`, `.unmute`, `.antilink` (`delete` / `warn` / `kick`), `.welcome`, `.goodbye`, `.warn`, `.resetwarn`, `.warnings`, `.groupinfo`, `.link`, `.revoke`, `.setname`, `.setdesc`, `.listadmins`
 - **🎨 Stickers & Media:** `.sticker` / `.s` (image & animated video stickers with custom EXIF pack/author), `.take` / `.steal`, `.toimg`, `.vv` (view-once saver to chat or DM), `.getpp`
 - **📥 Media Downloaders:** `.play` / `.song` (YouTube MP3), `.video` / `.ytmp4`, `.yts`, `.tiktok` / `.tt` (no watermark + audio mode), `.ig`, `.fb`

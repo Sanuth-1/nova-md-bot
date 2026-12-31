@@ -30,17 +30,18 @@ export const commands = [
   {
     name: 'setprefix',
     category: 'Owner',
-    description: 'Change the bot command prefix live',
-    usage: '<symbol>',
+    description: 'Change the bot command prefix live (word or symbol)',
+    usage: '<prefix>',
     ownerOnly: true,
     async execute(_sock, m) {
       const next = m.args[0];
-      if (!next || next.length > 3) {
-        return m.reply(`⚠️ Provide a 1-3 character prefix. Example: *${m.prefix}setprefix !*`);
+      if (!next || next.length > 20) {
+        return m.reply(`⚠️ Provide a 1–20 character prefix (word or symbol). Example: *${m.prefix}setprefix Sanuth* or *${m.prefix}setprefix .*`);
       }
       db.data.settings.prefix = next;
       db.save();
-      await m.reply(`✅ Prefix updated to \`${next}\`. Try *${next}menu*!`);
+      const spaced = /[a-zA-Z0-9]$/.test(next) ? `${next} ` : next;
+      await m.reply(`✅ Prefix updated to \`${next}\`. Try *${spaced}menu* (or reply to me with *menu*)!`);
     },
   },
   {

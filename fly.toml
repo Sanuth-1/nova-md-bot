@@ -6,8 +6,8 @@ primary_region = "ams"
 
 [env]
   PORT = "3000"
-  BOT_NAME = "NOVA-MD"
-  PREFIX = "."
+  BOT_NAME = "Sanuth"
+  PREFIX = "Sanuth"
   MODE = "public"
   AUTH_METHOD = "pairing"
 
