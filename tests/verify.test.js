@@ -134,6 +134,25 @@ describe('NOVA-MD Bot Core Verification', () => {
     });
     assert.equal(normalMsg.isCmd, false);
 
+    // Messages sent from the user's own linked phone arrive wrapped in deviceSentMessage
+    const ownPhoneMsg = await serializeMessage(mockSock, {
+      key: {
+        remoteJid: '999@g.us',
+        fromMe: true,
+        id: 'A51234567890ABCDEF',
+      },
+      pushName: 'Sanuth',
+      message: {
+        deviceSentMessage: {
+          destinationJid: '999@g.us',
+          message: { conversation: 'Sanuth menu' },
+        },
+      },
+    });
+    assert.equal(ownPhoneMsg.isPrefixCmd, true);
+    assert.equal(ownPhoneMsg.isCmd, true);
+    assert.equal(ownPhoneMsg.command, 'menu');
+
     // Replying directly to a bot message triggers commands without any prefix
     const replyToBotMsg = await serializeMessage(mockSock, {
       ...rawMsg,

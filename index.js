@@ -114,7 +114,29 @@ async function startBot() {
 
   const useEnvPairing = !state.creds.registered && authMethod === 'pairing' && Boolean(pairingNumber);
 
-  const sock = makeWASocket({
+const msgStore = new Map();
+function rememberMessage(keyId, message) {
+  if (!keyId || !message) return;
+  msgStore.set(keyId, message);
+  if (msgStore.size > 500) {
+    const oldestKey = msgStore.keys().next().value;
+    msgStore.delete(oldestKey);
+  }
+}
+
+const processedIds = new Set();
+function markProcessed(id) {
+  if (!id) return true;
+  if (processedIds.has(id)) return false;
+  processedIds.add(id);
+  if (processedIds.size > 1000) {
+    const first = processedIds.values().next().value;
+    processedIds.delete(first);
+  }
+  return true;
+}
+
+const sock = makeWASocket({
     version,
     logger,
     auth: {
@@ -126,6 +148,9 @@ async function startBot() {
     generateHighQualityLinkPreview: true,
     syncFullHistory: false,
     defaultQueryTimeoutMs: 60_000,
+    getMessage: async (key) => {
+      return msgStore.get(key?.id) || undefined;
+    },
   });
 
   botState.activeSock = sock;
@@ -215,11 +240,23 @@ async function startBot() {
 
   // Incoming messages
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
-    if (type !== 'notify') return;
+    if (type !== 'notify' && type !== 'append') return;
+
+    const nowSec = Math.floor(Date.now() / 1000);
 
     for (const rawMsg of messages) {
       try {
         if (!rawMsg.message) continue;
+
+        rememberMessage(rawMsg.key?.id, rawMsg.message);
+
+        // For 'append' sync events, only process fresh self-sent messages from the last 20 seconds
+        if (type === 'append') {
+          const ts = Number(rawMsg.messageTimestamp || 0);
+          if (!rawMsg.key?.fromMe || !ts || Math.abs(nowSec - ts) > 20) continue;
+        }
+
+        if (!markProcessed(rawMsg.key?.id)) continue;
 
         const remoteJid = rawMsg.key?.remoteJid || '';
 
@@ -267,6 +304,10 @@ async function startBot() {
         // Anti-Link enforcement in groups
         const blockedByAntiLink = await handleAntiLink(sock, m);
         if (blockedByAntiLink) continue;
+
+        if (m.isCmd && m.command) {
+          console.log(chalk.gray(`[CMD] ${m.senderNumber} (${m.isGroup ? 'group' : 'dm'}) -> ${m.command}`));
+        }
 
         // Dispatch command or active interactive game listener
         await registry.dispatch(sock, m, { startedAt: botState.startedAt });

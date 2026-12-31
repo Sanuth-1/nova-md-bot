@@ -1,0 +1,32 @@
+# Keep node_modules/ for --no-build Cloud Run deploys
+!/node_modules/
+
+# Exclude root VCS, local secrets, local auth/data, tests, and container/install configs
+/.git/
+/.gitignore
+/.env
+/.env.*
+/auth_info/
+/data/
+/temp/
+/tests/
+/scripts/
+/panel/
+/Dockerfile
+/docker-compose.yml
+/heroku.yml
+/render.yaml
+/railway.json
+/fly.toml
+/app.json
+/README.md
+/start.sh
+*.log
+.DS_Store
+/node_modules/.cache/
+/.cache/
+/.turbo/
+/coverage/
+*.map
+*.d.ts
+*.tsbuildinfo
